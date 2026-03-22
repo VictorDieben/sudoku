@@ -3,8 +3,6 @@
 #include <gtest/gtest.h>
 #include <iomanip>
 
-//#include "parser/tokenizer/tokenizer.h"
-
 using namespace sudoku;
 
 template <typename T, std::size_t N>
@@ -108,6 +106,20 @@ TEST(FirstTest, ReduceSingle)
     EXPECT_EQ(res, ans);
 }
 
+TEST(FirstTest, ReducePair)
+{
+    constexpr auto a = All;
+    constexpr auto oneOrTwo = (one | two);
+    constexpr Row row{oneOrTwo, a, oneOrTwo, a, a, a, a, a, a};
+
+    constexpr auto b = Square(All.to_ullong() - one.to_ullong() - two.to_ullong());
+
+    const auto res = ReducePair(row);
+    constexpr Row ans{oneOrTwo, b, oneOrTwo, b, b, b, b, b, b};
+
+    EXPECT_EQ(res, ans);
+}
+
 static void PrintBoard(std::ostream& os, const Board& board)
 {
     for(RowIdx row = 0; row < NumRows; ++row)
@@ -180,6 +192,8 @@ TEST(FirstTest, FullSolveBeginner)
 
     PrintBoard(std::cout, board);
 
+    EXPECT_TRUE(Verify(board));
+
     const auto iterateReduce = [](const Board& board) -> Board {
         Board res = board;
         while(true)
@@ -196,4 +210,8 @@ TEST(FirstTest, FullSolveBeginner)
 
     const Board reduced = iterateReduce(board);
     PrintBoard(std::cout, reduced);
+
+    EXPECT_TRUE(Verify(reduced));
+
+    EXPECT_TRUE(IsSolution(board, reduced));
 }

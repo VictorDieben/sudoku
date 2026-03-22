@@ -2,7 +2,7 @@
 #
 cmake_minimum_required (VERSION 3.13)
 
-message("ParsingApp source dir: ${CMAKE_CURRENT_SOURCE_DIR}")
+message("SudokuApp source dir: ${CMAKE_CURRENT_SOURCE_DIR}")
  
 add_executable (SudokuApp 
     "SudokuApp.cpp" 
@@ -15,7 +15,7 @@ else ()
 endif () 
 
 
-target_include_directories( SudokuApp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(SudokuApp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(SudokuApp
     PRIVATE 

@@ -1,7 +1,4 @@
-﻿// sudoku.h : Include file for standard system include files,
-// or project specific include files.
-
-#pragma once
+﻿#pragma once
 
 #include <array>
 #include <bitset>
@@ -150,6 +147,8 @@ struct Board
     constexpr Square Get(const RowIdx row, const ColIdx col) const { return data[BoardIndex(row, col)]; }
     constexpr Square Get(const BoardIdx idx) const { return data[idx]; }
     constexpr void Set(const BoardIdx idx, const Square val) { data[idx] = val; }
+
+    constexpr const Square& operator[](const BoardIdx idx) const { return data[idx]; }
     constexpr Square& operator[](const BoardIdx idx) { return data[idx]; }
 
     constexpr Row GetRow(const RowIdx i) const
@@ -213,10 +212,10 @@ struct Board
 };
 
 inline bool operator==(const Board& left, const Board& right) { return left.data == right.data; }
+inline bool operator!=(const Board& left, const Board& right) { return !(left.data == right.data); }
 
-// make this a template so non-9x9 sudoku can also be solved
 template <uint64_t N>
-constexpr std::array<Square, N> ReduceSingle(const std::array<Square, N>& arr)
+constexpr std::array<std::bitset<N>, N> ReduceSingle(const std::array<std::bitset<N>, N>& arr)
 {
     std::array<Square, N> res = arr;
     for(std::size_t i = 0; i < N; ++i)
@@ -229,6 +228,44 @@ constexpr std::array<Square, N> ReduceSingle(const std::array<Square, N>& arr)
                     res[j] = (res[j] & valInverted);
         }
     }
+    return res;
+}
+
+template <uint64_t N>
+constexpr std::array<std::bitset<N>, N> ReducePair(const std::array<std::bitset<N>, N>& arr)
+{
+    // in a row/col/box, find pairs of squares that can only contain the same two values.
+    // remove these two values from all other squares
+
+    std::array<Square, N> res = arr;
+
+    for(std::size_t i = 0; i < N; ++i)
+    {
+        if(arr[i].count() != 2)
+            continue;
+
+        for(std::size_t j = i + 1; j < N; ++j)
+        {
+            if(arr[j].count() != 2)
+                continue;
+
+            const Square overlap = arr[i] & arr[j];
+            if(overlap.count() != 2)
+                continue;
+
+            const auto overlapInverse = Square{overlap}.flip();
+
+            for(std::size_t k = 0; k < N; ++k)
+            {
+                if(k == i || k == j)
+                    continue;
+
+                // remove overlap from this item
+                res[k] = (res[k] & overlapInverse);
+            }
+        }
+    }
+
     return res;
 }
 
@@ -268,6 +305,73 @@ constexpr Board Reduce(const Board& board)
     const Board rowReduced = RowReduce(board);
     const Board colReduced = ColReduce(rowReduced);
     return BoxReduce(colReduced);
+}
+
+template <std::size_t N>
+constexpr bool Verify(const std::array<Square, N>& arr)
+{
+    Square sum = 0;
+    for(const auto& s : arr)
+        sum = (sum | s);
+    return sum.all();
+}
+
+constexpr bool Verify(const Board& board)
+{
+    // verify that the current board could potentially have a solution
+    for(const auto s : board.data)
+        if(s.count() == 0)
+            return false;
+
+    for(RowIdx i = 0; i < NumRows; ++i)
+        if(!Verify(board.GetRow(i)))
+            return false;
+
+    for(ColIdx i = 0; i < NumCols; ++i)
+        if(!Verify(board.GetCol(i)))
+            return false;
+
+    for(BoxIdx i = 0; i < NumBoxes; ++i)
+        if(!Verify(board.GetBox(i)))
+            return false;
+
+    return true;
+}
+
+constexpr bool IsSolution(const Board& initial, const Board& solution)
+{
+    for(const auto s : solution.data)
+        if(s.count() != 1)
+            return false; // a square in solution does not have exactly one option
+
+    for(BoardIdx i = 0; i < NumSquares; ++i)
+        if((initial.data[i] & solution.data[i]) != solution.data[i])
+            return false; // a square has a value that was not allowed in the initial board
+
+    const auto onceEach = []<std::size_t N>(const std::array<Square, N>& arr) -> bool {
+        Square encountered = 0;
+        for(const auto& v : arr)
+        {
+            if((encountered & v).any())
+                return false;
+            encountered = (encountered | v);
+        }
+        return encountered.all(); // todo: maybe remove, impossible not to be true
+    };
+
+    for(RowIdx i = 0; i < NumRows; ++i)
+        if(!onceEach(solution.GetRow(i)))
+            return false; // a row does not contain unique values
+
+    for(ColIdx i = 0; i < NumCols; ++i)
+        if(!onceEach(solution.GetCol(i)))
+            return false; // a col does not contain unique values
+
+    for(BoxIdx i = 0; i < NumBoxes; ++i)
+        if(!onceEach(solution.GetBox(i)))
+            return false; // a box does not contain unique values
+
+    return true;
 }
 
 } // namespace sudoku

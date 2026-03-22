@@ -3,6 +3,9 @@
 #include <iomanip>
 #include <iostream>
 
-int main(int argc, char *argv[]) {
-  // todo: collect input arguments, call tokenizer
+#include "sudoku/sudoku.h"
+
+int main(int argc, char* argv[])
+{
+    // todo
 }
